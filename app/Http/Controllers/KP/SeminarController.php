@@ -31,7 +31,10 @@ class SeminarController extends \App\Http\Controllers\Controller
 
         // KARYAWAN: Redirect ke pengumpulan akhir (tanpa seminar)
         if (AppHelper::isKaryawanKP($mahasiswa)) {
-            return redirect()->route('kp.pengumpulan-akhir.mahasiswa')->with('info', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Silahkan langsung ke tahap Pengumpulan Akhir setelah semua bimbingan di-ACC.');
+            if (!AppHelper::canAccessPengumpulanAkhir($mahasiswa)) {
+                return redirect()->route('kp.bimbingan.mahasiswa')->with('warning', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Selesaikan semua Bimbingan KP (ACC) terlebih dahulu untuk lanjut ke Pengumpulan Akhir.');
+            }
+            return redirect()->route('kp.pengumpulan-akhir.mahasiswa')->with('info', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Silahkan langsung ke tahap Pengumpulan Akhir.');
         }
 
         // Cek tahapan: Bimbingan harus selesai dulu
@@ -110,29 +113,25 @@ class SeminarController extends \App\Http\Controllers\Controller
     public function seminarDosen()
     {
         $dosen = Dosen::findOrFail(Auth::guard('dosen')->user()->id);
-        
-        // Get mahasiswa IDs where this dosen is pembimbing
+
+        // Get mahasiswa IDs where this dosen is pembimbing (termasuk 'utama' untuk data lama)
         $mahasiswaIds = $dosen->mahasiswasKP()
-            ->wherePivot('status', 'pembimbing')
+            ->wherePivotIn('status', ['pembimbing', 'utama'])
             ->pluck('mahasiswas.id');
-        
-        // Fallback: also check 'utama' for old data
-        if ($mahasiswaIds->isEmpty()) {
-            $mahasiswaIds = $dosen->mahasiswasKP()
-                ->wherePivot('status', 'utama')
-                ->pluck('mahasiswas.id');
-        }
-        
+
         // Get seminars for those mahasiswa
-        $seminarsReview = Seminar::whereIn('mahasiswa_id', $mahasiswaIds)
+        $seminarsReview = Seminar::with(['mahasiswa', 'pengajuan'])
+            ->whereIn('mahasiswa_id', $mahasiswaIds)
             ->where('is_valid', Seminar::REVIEW)
             ->orderBy('created_at', 'desc')
             ->get();
-        $seminarsAcc = Seminar::whereIn('mahasiswa_id', $mahasiswaIds)
+        $seminarsAcc = Seminar::with(['mahasiswa', 'pengajuan'])
+            ->whereIn('mahasiswa_id', $mahasiswaIds)
             ->where('is_valid', Seminar::DITERIMA)
             ->orderBy('created_at', 'desc')
             ->get();
-        $seminarsRevisi = Seminar::whereIn('mahasiswa_id', $mahasiswaIds)
+        $seminarsRevisi = Seminar::with(['mahasiswa', 'pengajuan'])
+            ->whereIn('mahasiswa_id', $mahasiswaIds)
             ->where('is_valid', Seminar::REVISI)
             ->orderBy('created_at', 'desc')
             ->get();
@@ -284,7 +283,10 @@ class SeminarController extends \App\Http\Controllers\Controller
         
         // KARYAWAN: Redirect ke pengumpulan akhir (tanpa seminar)
         if (AppHelper::isKaryawanKP($mahasiswa)) {
-            return redirect()->route('kp.pengumpulan-akhir.mahasiswa')->with('info', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Silahkan langsung ke tahap Pengumpulan Akhir setelah semua bimbingan di-ACC.');
+            if (!AppHelper::canAccessPengumpulanAkhir($mahasiswa)) {
+                return redirect()->route('kp.bimbingan.mahasiswa')->with('warning', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Selesaikan semua Bimbingan KP (ACC) terlebih dahulu untuk lanjut ke Pengumpulan Akhir.');
+            }
+            return redirect()->route('kp.pengumpulan-akhir.mahasiswa')->with('info', 'Mahasiswa Karyawan tidak perlu mengikuti Seminar KP. Silahkan langsung ke tahap Pengumpulan Akhir.');
         }
         
         $pengajuan_acc = $mahasiswa->pengajuansKP()->where('status', Pengajuan::DITERIMA)->first();

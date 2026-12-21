@@ -82,7 +82,10 @@ class DashboardController extends \App\Http\Controllers\Controller
         $pengajuans_review = (clone $pengajuanQuery)->where('status', 'review')->get();
         $pengajuans_ditolak = (clone $pengajuanQuery)->where('status', 'ditolak')->get();
 
-        $bimbinganQuery = Bimbingan::whereHas('mahasiswa', $mahasiswaProdiScope);
+        $bimbinganQuery = Bimbingan::whereHas('mahasiswa', $mahasiswaProdiScope)
+            ->whereHas('mahasiswa.pengajuansKP', function ($query) {
+                $query->where('status', 'diterima');
+            });
         $bimbingans = (clone $bimbinganQuery)->get();
         $bimbingans_diterima = (clone $bimbinganQuery)->where('status', 'diterima')->get();
         $bimbingans_review = (clone $bimbinganQuery)->where('status', 'review')->get();
@@ -95,7 +98,8 @@ class DashboardController extends \App\Http\Controllers\Controller
         $seminars_revisi = (clone $seminarQuery)->where('is_valid', '2')->get();
 
         // Pengumpulan Akhir KP (menggunakan model Jilid)
-        $pengumpulanAkhirQuery = Jilid::whereHas('mahasiswa', $mahasiswaProdiScope);
+        $pengumpulanAkhirQuery = Jilid::whereHas('mahasiswa', $mahasiswaProdiScope)
+            ->where('status', '!=', Jilid::JILID_DRAFT);
         $pengumpulan_akhir = (clone $pengumpulanAkhirQuery)->get();
         $pengumpulan_akhir_diterima = (clone $pengumpulanAkhirQuery)
             ->where(function ($query) {
@@ -203,7 +207,7 @@ class DashboardController extends \App\Http\Controllers\Controller
         $seminars_revisi = Seminar::where('is_valid', '2')->get();
 
         // Pengumpulan Akhir KP (menggunakan model Jilid)
-        $pengumpulan_akhir = Jilid::all();
+        $pengumpulan_akhir = Jilid::where('status', '!=', Jilid::JILID_DRAFT)->get();
         $pengumpulan_akhir_diterima = Jilid::where('status', Jilid::JILID_VALID)->orWhere('status', Jilid::JILID_SELESAI)->get();
         $pengumpulan_akhir_review = Jilid::where('status', Jilid::JILID_REVIEW)->get();
         $pengumpulan_akhir_revisi = Jilid::where('status', Jilid::JILID_REVISI)->get();
@@ -289,16 +293,31 @@ class DashboardController extends \App\Http\Controllers\Controller
     public function dashboardDosen()
     {
         $dosen = Dosen::findOrFail(Auth::guard('dosen')->user()->id);
-        $bimbingans = $dosen->bimbingansKP;
-        $bimbingans_diterima = $dosen->bimbingansKP()->where('status', 'diterima')->get();
-        $bimbingans_review = $dosen->bimbingansKP()->where('status', 'review')->get();
-        $bimbingans_revisi = $dosen->bimbingansKP()->where('status', 'revisi')->get();
+        $bimbingans_diterima = Bimbingan::forDosenByStatus($dosen, Bimbingan::DITERIMA);
+        $bimbingans_review = Bimbingan::forDosenByStatus($dosen, Bimbingan::REVIEW);
+        $bimbingans_revisi = Bimbingan::forDosenByStatus($dosen, Bimbingan::REVISI);
+        $bimbingans = $bimbingans_diterima->concat($bimbingans_review)->concat($bimbingans_revisi);
 
         // --- DATA TUGAS AKHIR (TA) ---
-        $ta_bimbingans = $dosen->bimbingans;
-        $ta_bimbingans_diterima = $dosen->bimbingans()->where('status', 'diterima')->get();
-        $ta_bimbingans_review = $dosen->bimbingans()->where('status', 'review')->get();
-        $ta_bimbingans_revisi = $dosen->bimbingans()->where('status', 'revisi')->get();
+        $ta_bimbingans_diterima = $dosen->bimbingans()
+            ->where('status', 'diterima')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $ta_bimbingans_review = $dosen->bimbingans()
+            ->where('status', 'review')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $ta_bimbingans_revisi = $dosen->bimbingans()
+            ->where('status', 'revisi')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $ta_bimbingans = $ta_bimbingans_diterima->concat($ta_bimbingans_review)->concat($ta_bimbingans_revisi);
 
 
         
@@ -391,16 +410,25 @@ class DashboardController extends \App\Http\Controllers\Controller
 
     public function dashboardHimpunan()
     {
-        $seminars         = \App\Models\KP\Seminar::all();
-        $seminars_diterima = \App\Models\KP\Seminar::where('is_valid', '1')->get();
-        $seminars_review  = \App\Models\KP\Seminar::where('is_valid', '0')->get();
-        $seminars_revisi  = \App\Models\KP\Seminar::where('is_valid', '2')->get();
+        $himpunan = Auth::guard('himpunan')->user();
+        $prodiId = $himpunan ? $himpunan->prodi_id : null;
+
+        $seminarQuery = \App\Models\KP\Seminar::when($prodiId, function ($q) use ($prodiId) {
+            $q->whereHas('mahasiswa', function ($mq) use ($prodiId) {
+                $mq->where('prodi_id', $prodiId);
+            });
+        });
+
+        $seminars         = (clone $seminarQuery)->get();
+        $seminars_diterima = (clone $seminarQuery)->where('is_valid', '1')->get();
+        $seminars_review  = (clone $seminarQuery)->where('is_valid', '0')->get();
+        $seminars_revisi  = (clone $seminarQuery)->where('is_valid', '2')->get();
 
         // -------------------------------------------------------
         // Rekapan per bulan berdasarkan tanggal_acc (validasi himpunan)
         // Ambil 12 bulan terakhir
         // -------------------------------------------------------
-        $rekapPerBulan = \App\Models\KP\Seminar::whereNotNull('tanggal_acc')
+        $rekapPerBulan = (clone $seminarQuery)->whereNotNull('tanggal_acc')
             ->where('tanggal_acc', '>=', now()->subMonths(11)->startOfMonth())
             ->selectRaw("DATE_FORMAT(tanggal_acc, '%Y-%m') as bulan, COUNT(*) as total")
             ->groupBy('bulan')

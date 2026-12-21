@@ -181,7 +181,7 @@
                                                                 @php
                                                                     $cekBimbinganIsActive = \App\Helpers\AppHelper::instance()
                                                                         ->getMahasiswa($pendaftaran->mahasiswa->nim)
-                                                                        ->bimbingans()
+                                                                        ->bimbingansKP()
                                                                         ->whereIn('status', ['review', 'revisi', 'diterima'])
                                                                         ->get();
                                                                 @endphp

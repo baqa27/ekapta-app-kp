@@ -39,12 +39,12 @@
                             </ul>
                         </div>
                         <div class="card-body">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                Halaman ini menampilkan status seminar KP mahasiswa bimbingan. Penilaian pembimbing dilakukan melalui menu <strong>Penilaian Pembimbing</strong>, sedangkan penilaian penguji melalui form yang disediakan Himpunan saat pelaksanaan seminar.
+                            </div>
                             <div class="tab-content">
                                 <div class="tab-pane active" id="tab_1">
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-info-circle mr-2"></i>
-                                        Penilaian seminar KP dilakukan oleh Dosen Penguji melalui form penilaian yang disediakan Himpunan saat pelaksanaan seminar.
-                                    </div>
                                     <table id="example1" class="table table-bordered">
                                         <thead>
                                             <tr>
@@ -59,21 +59,21 @@
                                             @php
                                                 $no = 1;
                                             @endphp
-                                            @foreach ($seminars_review as $review)
+                                            @foreach ($seminars_review as $seminar)
                                                 <tr>
                                                     <td>{{ $no++ }}</td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->nama }}
-                                                        {{ '(' . $review->seminar->mahasiswa->nim . ')' }}
+                                                        {{ optional($seminar->mahasiswa)->nama ?? '-' }}
+                                                        {{ optional($seminar->mahasiswa)->nim ? '(' . $seminar->mahasiswa->nim . ')' : '' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->prodi }}
+                                                        {{ optional($seminar->mahasiswa)->prodi ?? '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->pengajuan->judul }}
+                                                        {{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}
                                                     </td>
                                                     <td>
-                                                        <span class="badge bg-secondary">{{ $review->status }}</span>
+                                                        <span class="badge bg-secondary">{{ $seminar->status_label ?: 'Review' }}</span>
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -92,10 +92,6 @@
                                 </div>
 
                                 <div class="tab-pane" id="tab_2">
-                                    <div class="alert alert-info">
-                                        <i class="fas fa-info-circle mr-2"></i>
-                                        Penilaian seminar KP dilakukan oleh Dosen Penguji melalui form penilaian yang disediakan Himpunan saat pelaksanaan seminar.
-                                    </div>
                                     <table id="example2" class="table table-bordered">
                                         <thead>
                                             <tr>
@@ -110,21 +106,21 @@
                                             @php
                                                 $no = 1;
                                             @endphp
-                                            @foreach ($seminars_acc as $review)
+                                            @foreach ($seminars_acc as $seminar)
                                                 <tr>
                                                     <td>{{ $no++ }}</td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->nama }}
-                                                        {{ '(' . $review->seminar->mahasiswa->nim . ')' }}
+                                                        {{ optional($seminar->mahasiswa)->nama ?? '-' }}
+                                                        {{ optional($seminar->mahasiswa)->nim ? '(' . $seminar->mahasiswa->nim . ')' : '' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->prodi }}
+                                                        {{ optional($seminar->mahasiswa)->prodi ?? '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->pengajuan->judul }}
+                                                        {{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}
                                                     </td>
                                                     <td>
-                                                        <span class="badge bg-success">{{ $review->status }}</span>
+                                                        <span class="badge bg-success">{{ $seminar->status_label ?: 'Diterima' }}</span>
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -157,21 +153,21 @@
                                             @php
                                                 $no = 1;
                                             @endphp
-                                            @foreach ($seminars_revisi as $review)
+                                            @foreach ($seminars_revisi as $seminar)
                                                 <tr>
                                                     <td>{{ $no++ }}</td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->nama }}
-                                                        {{ '(' . $review->seminar->mahasiswa->nim . ')' }}
+                                                        {{ optional($seminar->mahasiswa)->nama ?? '-' }}
+                                                        {{ optional($seminar->mahasiswa)->nim ? '(' . $seminar->mahasiswa->nim . ')' : '' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->mahasiswa->prodi }}
+                                                        {{ optional($seminar->mahasiswa)->prodi ?? '-' }}
                                                     </td>
                                                     <td>
-                                                        {{ $review->seminar->pengajuan->judul }}
+                                                        {{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}
                                                     </td>
                                                     <td>
-                                                        <span class="badge bg-warning">{{ $review->status }}</span>
+                                                        <span class="badge bg-warning">{{ $seminar->status_label ?: 'Revisi' }}</span>
                                                     </td>
                                                 </tr>
                                             @endforeach

@@ -19,18 +19,7 @@ class SeminarCanceled extends Model
     protected $fillable = [
         'pengajuan_id',
         'mahasiswa_id',
-        'lampiran_1',
-        'lampiran_2',
-        'lampiran_3',
-        'lampiran_4',
-        'jumlah_bayar',
-        'nomor_pembayaran',
-        'lampiran_proposal',
-        'is_valid',
-        'is_lulus',
-        'tanggal_acc',
-        'tanggal_ujian',
-        'tempat_ujian',
+        'alasan',
     ];
 
     public function mahasiswa()

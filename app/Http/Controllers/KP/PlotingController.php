@@ -39,7 +39,7 @@ class PlotingController extends \App\Http\Controllers\Controller
             return back()->with('error', 'Mahasiswa tidak ditemukan');
         }
 
-        if (count($mahasiswa->bimbingans) == 0) {
+        if (count($mahasiswa->bimbingansKP) == 0) {
             // Clear existing pembimbing if any
             DB::table('dosen_mahasiswas')
                 ->where('mahasiswa_id', $mahasiswa->id)

@@ -585,13 +585,9 @@ class AppHelper
      */
     public static function canAccessPengumpulanAkhir($mahasiswa)
     {
-        // Cek pendaftaran KP untuk mengetahui jenis mahasiswa
-        $pendaftaran = $mahasiswa->pendaftaransKP()
-            ->where('status', \App\Models\KP\Pendaftaran::DITERIMA)
-            ->first();
-
         // Jika kelas karyawan: cukup semua bimbingan ACC (tanpa seminar)
-        if ($pendaftaran && $pendaftaran->jenis_mahasiswa === \App\Models\KP\Pendaftaran::JENIS_KARYAWAN) {
+        // ponytail: isKaryawanKP sudah cek pendaftaran + fallback kelas B data lama
+        if (self::isKaryawanKP($mahasiswa)) {
             // Cek apakah semua bimbingan sudah ACC
             return self::check_bimbingan_kp_is_complete($mahasiswa);
         }
@@ -615,6 +611,12 @@ class AppHelper
         if ($pendaftaran && $pendaftaran->jenis_mahasiswa === \App\Models\KP\Pendaftaran::JENIS_KARYAWAN) {
             return true;
         }
+
+        // Fallback data lama: kelas B di tabel mahasiswa tapi pendaftaran belum terisi jenis_mahasiswa
+        if ($mahasiswa->kelas == 'B') {
+            return true;
+        }
+
         return false;
     }
 

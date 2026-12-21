@@ -133,7 +133,7 @@
                                                                 class="btn btn-primary btn-sm shadow mr-2">
                                                                 <i class="fas fa-info-circle mr-1"></i> Detail
                                                             </a>
-                                                            @if(!$bimbingan->mahasiswa->seminar()->where('is_valid', 1)->first())
+                                                            @if(!$bimbingan->mahasiswa->seminarKP()->where('is_valid', 1)->first())
                                                             <form action="{{ route('kp.bimbingan.cancel.acc') }}"
                                                                 method="post">
                                                                 @csrf

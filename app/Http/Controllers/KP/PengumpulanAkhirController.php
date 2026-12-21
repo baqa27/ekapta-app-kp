@@ -69,6 +69,10 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
 
         // Cek tahapan: Seminar harus selesai dulu
         if (!AppHelper::canAccessPengumpulanAkhir($mahasiswa)) {
+            // Karyawan: syaratnya bimbingan ACC, redirect ke bimbingan (bukan seminar) agar tidak loop
+            if (AppHelper::isKaryawanKP($mahasiswa)) {
+                return redirect()->route('kp.bimbingan.mahasiswa')->with('warning', 'Selesaikan semua Bimbingan KP (ACC oleh Dosen Pembimbing) terlebih dahulu untuk mengakses Pengumpulan Akhir.');
+            }
             return redirect()->route('kp.seminar.mahasiswa')->with('warning', 'Selesaikan tahap Seminar KP terlebih dahulu. Anda harus lulus seminar untuk mengakses Pengumpulan Akhir.');
         }
 
@@ -91,6 +95,10 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
 
         // Cek tahapan: Seminar harus selesai dulu
         if (!AppHelper::canAccessPengumpulanAkhir($mahasiswa)) {
+            // Karyawan: syaratnya bimbingan ACC, redirect ke bimbingan (bukan seminar) agar tidak loop
+            if (AppHelper::isKaryawanKP($mahasiswa)) {
+                return redirect()->route('kp.bimbingan.mahasiswa')->with('warning', 'Selesaikan semua Bimbingan KP (ACC oleh Dosen Pembimbing) terlebih dahulu untuk mengakses Pengumpulan Akhir.');
+            }
             return redirect()->route('kp.seminar.mahasiswa')->with('warning', 'Selesaikan tahap Seminar KP terlebih dahulu. Anda harus lulus seminar untuk mengakses Pengumpulan Akhir.');
         }
 

@@ -88,11 +88,8 @@ class ReviewSeminarController extends \App\Http\Controllers\Controller
         $revisi->catatan = $request->catatan;
         $request->validate([
             'lampiran' => [
-                Rule::requiredIf(function () {
-                    if (empty($this->request->lampiran)) {
-                        return false;
-                    }
-                    return true;
+                Rule::requiredIf(function () use ($request) {
+                    return !empty($request->lampiran);
                 }),
                 'mimes:pdf,docx', 'max:5000'
             ]

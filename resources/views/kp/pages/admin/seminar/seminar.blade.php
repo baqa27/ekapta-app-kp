@@ -81,7 +81,7 @@
                                                     <td>
                                                         {{  $seminar->mahasiswa->prodi }}
                                                     </td>
-                                                    <td>{{ $seminar->pengajuan->judul }}</td>
+                                                    <td>{{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}</td>
                                                     <td>
                                                         {{ date('d M Y H:i', strtotime($seminar->created_at)) }}
                                                     </td>
@@ -143,7 +143,7 @@
                                                     <td>
                                                         {{  $seminar->mahasiswa->prodi }}
                                                     </td>
-                                                    <td>{{ $seminar->pengajuan->judul }}</td>
+                                                    <td>{{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}</td>
                                                     <td>
                                                         {{ date('d M Y H:i', strtotime($seminar->created_at)) }}
                                                     </td>
@@ -209,7 +209,7 @@
                                                     <td>
                                                         {{  $seminar->mahasiswa->prodi }}
                                                     </td>
-                                                    <td>{{ $seminar->pengajuan->judul }}</td>
+                                                    <td>{{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}</td>
                                                     <td>
                                                         {{ date('d M Y H:i', strtotime($seminar->created_at)) }}
                                                     </td>

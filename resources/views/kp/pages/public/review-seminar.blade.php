@@ -52,11 +52,11 @@
                                 </tr>
                                 <tr>
                                     <td><b class="mr-3">Judul KP</b></td>
-                                    <td>: {{ $review_seminar->seminar->pengajuan->judul }}</td>
+                                    <td>: {{ $review_seminar->seminar->judul_laporan ?: (optional($review_seminar->seminar->pengajuan)->judul ?? '-') }}</td>
                                 </tr>
                                 <tr>
                                     <td><b class="mr-3">Tanggal Seminar</b></td>
-                                    <td>: {{ App\Helpers\AppHelper::get_tanggal_indo($review_seminar->seminar->tanggal_ujian) }}</td>
+                                    <td>: {{ $review_seminar->seminar->tanggal_ujian ? App\Helpers\AppHelper::parse_date($review_seminar->seminar->tanggal_ujian) : '-' }}</td>
                                 </tr>
                             </table>
                             <hr>

@@ -17,17 +17,9 @@ class BimbinganCanceled extends Model
     protected $table = 'bimbingan_canceled_kps';
 
     protected $fillable = [
-        'judul',
-        'keterangan',
-        'lampiran',
-        'status',
-        'mahasiswa_id',
-        'bagian_id',
-        'tanggal_bimbingan',
-        'tanggal_acc',
-        'pembimbing',
-        'dosen_id',
         'pengajuan_id',
+        'mahasiswa_id',
+        'alasan',
     ];
 
     public function mahasiswa()

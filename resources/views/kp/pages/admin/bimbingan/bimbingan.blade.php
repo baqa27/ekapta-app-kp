@@ -145,9 +145,9 @@
                                                                     @foreach ($bimbingansGrouped as $bimbingan)
                                                                         <small>
                                                                             @if (\App\Helpers\AppHelper::instance()->cekBagianIsAccKP($bimbingan->id))
-                                                                                <span class="text-success">{{ $bimbingan->bagian->bagian }}(ACC)</span>
+                                                                                <span class="text-success">{{ optional($bimbingan->bagian)->bagian ?? '-' }}(ACC)</span>
                                                                             @else
-                                                                                <span>{{ $bimbingan->bagian->bagian }}</span>
+                                                                                <span>{{ optional($bimbingan->bagian)->bagian ?? '-' }}</span>
                                                                             @endif
                                                                         </small>
                                                                     @endforeach
@@ -284,9 +284,9 @@
                                                         </td>
                                                         <td>
                                                             @if ($mahasiswa->jilidKP)
-                                                                {{ $mahasiswa->pengajuansKP()->where('status', 'diterima')->first()->judul }}
+                                                                {{ optional($mahasiswa->pengajuansKP()->where('status', 'diterima')->first())->judul ?? '-' }}
                                                             @else
-                                                                {{ $mahasiswa->bimbingan_canceledsKP()->orderBy('created_at', 'desc')->first()->pengajuan->judul }}
+                                                                {{ optional(optional($mahasiswa->bimbingan_canceledsKP()->orderBy('created_at', 'desc')->first())->pengajuan)->judul ?? '-' }}
                                                             @endif
                                                         </td>
                                                         <td>
@@ -324,9 +324,9 @@
                                                                     @foreach ($bimbingansGrouped2 as $bimbingan)
                                                                         <small>
                                                                             @if (\App\Helpers\AppHelper::instance()->cekBagianIsAccKP($bimbingan->id))
-                                                                                <span class="text-success">{{ $bimbingan->bagian->bagian }}(ACC)</span>
+                                                                                <span class="text-success">{{ optional($bimbingan->bagian)->bagian ?? '-' }}(ACC)</span>
                                                                             @else
-                                                                                <span>{{ $bimbingan->bagian->bagian }}</span>
+                                                                                <span>{{ optional($bimbingan->bagian)->bagian ?? '-' }}</span>
                                                                             @endif
                                                                         </small>
                                                                     @endforeach
@@ -335,10 +335,10 @@
                                                                 @endif
                                                             @else
                                                                 @php
-                                                                    $canceled = $mahasiswa->bimbingan_canceledsKP()->first();
+                                                                    $canceled = $mahasiswa->bimbingan_canceledsKP()->orderBy('created_at', 'desc')->first();
                                                                 @endphp
-                                                                @if($canceled && $canceled->dosen)
-                                                                    {{ $canceled->dosen->nama . ', ' . $canceled->dosen->gelar }}
+                                                                @if($canceled && $canceled->alasan)
+                                                                    <small>{{ $canceled->alasan }}</small>
                                                                 @endif
                                                             @endif
                                                         </td>
@@ -365,8 +365,11 @@
                                                         </td>
 
                                                         <td>
-                                                            @if (!empty($reviewRoute) && count($mahasiswa->bimbingansKP) != 0)
-                                                                <a href="{{ route($reviewRoute, $mahasiswa->pengajuansKP()->where('status', 'diterima')->first()->id) }}"
+                                                            @php
+                                                                $pengajuanDiterimaTab2 = $mahasiswa->pengajuansKP()->where('status', 'diterima')->first();
+                                                            @endphp
+                                                            @if (!empty($reviewRoute) && count($mahasiswa->bimbingansKP) != 0 && $pengajuanDiterimaTab2)
+                                                                <a href="{{ route($reviewRoute, $pengajuanDiterimaTab2->id) }}"
                                                                     class="btn btn-primary btn-sm"><i
                                                                         class="bi bi-info-circle"></i>
                                                                     Detail Bimbingan</a>

@@ -347,7 +347,7 @@ class BimbinganManualController extends \App\Http\Controllers\Controller
             'status' => $statusBimbingan,
             'tanggal_bimbingan' => $tanggalBimbingan->copy()->startOfDay(),
             'tanggal_acc' => ($statusBimbingan == 'diterima') ? $tanggalBimbingan->copy()->setTime(now()->hour, now()->minute, now()->second) : null,
-            'tanggal_manual_acc' => $tanggalBimbingan->copy()->startOfDay(),
+            'tanggal_manual_acc' => ($statusBimbingan == 'diterima') ? $tanggalBimbingan->copy()->startOfDay() : null,
         ]);
 
         // Kirim email notifikasi

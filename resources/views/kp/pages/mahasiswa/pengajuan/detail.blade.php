@@ -179,26 +179,17 @@
 
                             <div class="card-body row">
 
-                                @foreach ($pengajuan->bimbingan_canceleds as $bimbingan)
-                                    <div class="col-md-6 p-2 rounded border mb-2">
-                                        <span class="badge bg-info">{{ $bimbingan->bagian->bagian }}</span>
-                                        @if ($bimbingan->status == 'review')
-                                            <span class="badge bg-secondary">Review</span>
-                                        @elseif ($bimbingan->status == 'revisi')
-                                            <span class="badge bg-warning">Revisi</span>
-                                        @elseif ($bimbingan->status == 'diterima')
-                                            <span class="badge bg-success">Diterima</span>
-                                        @else
-                                            <span class="badge bg-secondary">Belum melakukan bimbingan</span>
+                                @forelse ($pengajuan->bimbingan_canceleds as $bimbingan)
+                                    <div class="col-md-12 p-2 rounded border mb-2">
+                                        <span class="badge bg-danger">Dibatalkan</span>
+                                        @if ($bimbingan->created_at)
+                                            <small class="text-muted ml-2">{{ \App\Helpers\AppHelper::parse_date_export($bimbingan->created_at) }}</small>
                                         @endif
-                                        @if ($bimbingan->lampiran)
-                                            <a href="{{ storage_url($bimbingan->lampiran) }}" target="_blank"><i class="fas fa-download"></i>
-                                                Lampiran</a>
-                                        @endif
-                                        <br>Dosen pembimbing {{ $bimbingan->pembimbing }} :
-                                        {{ $bimbingan->dosen->nama . ',' . $bimbingan->dosen->gelar }}
+                                        <div class="mt-1">{{ $bimbingan->alasan ?? 'Bimbingan KP dibatalkan' }}</div>
                                     </div>
-                                @endforeach
+                                @empty
+                                    <div class="col-12 text-muted">Belum ada catatan pembatalan bimbingan.</div>
+                                @endforelse
 
                             </div>
 

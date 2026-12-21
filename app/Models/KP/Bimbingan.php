@@ -66,6 +66,53 @@ class Bimbingan extends Model
             ->withTimestamps();
     }
 
+    /**
+     * Ambil bimbingan KP milik dosen berdasarkan status.
+     * Dipakai bersama oleh Dashboard Dosen & Review Bimbingan KP agar hitungan selalu sinkron.
+     */
+    public static function forDosenByStatus(Dosen $dosen, string $status, array $with = [])
+    {
+        $applyFilters = function ($query) use ($status, $with) {
+            if (!empty($with)) {
+                $query->with($with);
+            }
+
+            $query->where('bimbingan_kps.status', $status)
+                ->whereHas('mahasiswa.pengajuansKP', function ($q) {
+                    $q->where('status', 'diterima');
+                });
+
+            // Status review yang menunggu validasi Prodi selalu memiliki lampiran_acc + tanggal_manual_acc.
+            // Bimbingan online yang sempat kena bug tanggal_manual_acc lama (lampiran_acc null) tetap tampil untuk Dosen.
+            if ($status === self::REVIEW) {
+                $query->where(function ($q) {
+                    $q->whereNull('bimbingan_kps.tanggal_manual_acc')
+                        ->orWhereNull('bimbingan_kps.lampiran_acc');
+                });
+            }
+        };
+
+        $pivotQuery = $dosen->bimbingansKP();
+        $applyFilters($pivotQuery);
+        $results = $pivotQuery->orderBy('bimbingan_kps.tanggal_bimbingan', 'desc')->get();
+
+        // Fallback data lama tanpa pivot dosen_bimbingan_kps
+        if ($results->isEmpty()) {
+            $mahasiswaIds = $dosen->mahasiswasKP()
+                ->wherePivotIn('status', ['pembimbing', 'utama'])
+                ->pluck('mahasiswas.id');
+
+            if ($mahasiswaIds->isNotEmpty()) {
+                $fallbackQuery = self::whereIn('mahasiswa_id', $mahasiswaIds)
+                    ->whereDoesntHave('dosens');
+                $applyFilters($fallbackQuery);
+                $results = $fallbackQuery->orderBy('bimbingan_kps.tanggal_bimbingan', 'desc')->get();
+            }
+        }
+
+        return $results;
+    }
+
     protected static function boot()
     {
         parent::boot();

@@ -46,7 +46,7 @@
                                     @endphp
                                     @foreach ($dosens as $dosen)
                                         @php
-                                            $jumlah_mahasiswa = $dosen->mahasiswas()->wherePivot('status', 'pembimbing')->whereDoesntHave('jilid')->count();
+                                            $jumlah_mahasiswa = $dosen->mahasiswasKP()->wherePivot('status', 'pembimbing')->whereDoesntHave('jilidKP')->count();
                                         @endphp
                                         <tr>
                                             <td>{{ $no++ }}</td>
@@ -72,7 +72,7 @@
                                                                 </div>
                                                                 <div class="modal-body">
                                                                     <div class="row">
-                                                                        @foreach ($dosen->mahasiswas()->wherePivot('status', 'pembimbing')->whereDoesntHave('jilid')->get() as $mahasiswa)
+                                                                        @foreach ($dosen->mahasiswasKP()->wherePivot('status', 'pembimbing')->whereDoesntHave('jilidKP')->get() as $mahasiswa)
                                                                             <div class="p-2 border m-1 border-dark col-md-5">{{ $mahasiswa->nama . '/' . $mahasiswa->nim }}</div>
                                                                         @endforeach
                                                                     </div>

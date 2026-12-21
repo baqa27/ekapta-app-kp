@@ -64,10 +64,10 @@ class AdminController extends \App\Http\Controllers\Controller
         $kp_seminars_review = \App\Models\KP\Seminar::where('is_valid', '0')->get();
         $kp_seminars_revisi = \App\Models\KP\Seminar::where('is_valid', '2')->get();
 
-        $kp_pengumpulan_akhir = \App\Models\KP\Jilid::all();
-        $kp_pengumpulan_akhir_diterima = \App\Models\KP\Jilid::where('status', 'terkumpul')->orWhere('status', 'selesai')->get();
-        $kp_pengumpulan_akhir_review = \App\Models\KP\Jilid::where('status', 'review')->get();
-        $kp_pengumpulan_akhir_revisi = \App\Models\KP\Jilid::where('status', 'revisi')->get();
+        $kp_pengumpulan_akhir = \App\Models\KP\Jilid::where('status', '!=', \App\Models\KP\Jilid::JILID_DRAFT)->get();
+        $kp_pengumpulan_akhir_diterima = \App\Models\KP\Jilid::whereIn('status', [\App\Models\KP\Jilid::JILID_VALID, \App\Models\KP\Jilid::JILID_SELESAI])->get();
+        $kp_pengumpulan_akhir_review = \App\Models\KP\Jilid::where('status', \App\Models\KP\Jilid::JILID_REVIEW)->get();
+        $kp_pengumpulan_akhir_revisi = \App\Models\KP\Jilid::where('status', \App\Models\KP\Jilid::JILID_REVISI)->get();
 
         return view('kp.pages.admin.dashboard.home', [
             'title' => 'Dashboard Admin Integrasi',

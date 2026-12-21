@@ -86,7 +86,7 @@
                                             <td>1</td>
                                             <td>
                                                 <a href="{{ route('kp.seminar.detail', $seminar->id) }}">
-                                                    {{ Str::limit($seminar->judul_laporan ?? $seminar->pengajuan->judul, 50) }}
+                                                    {{ Str::limit($seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-'), 50) }}
                                                 </a>
                                             </td>
                                             <td>{{ $seminar->created_at->format('d M Y H:i') }}</td>

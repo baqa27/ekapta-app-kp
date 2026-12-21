@@ -63,7 +63,7 @@
                                                         @endif
                                                         <br><small class="text-muted">{{ $seminar->mahasiswa->nim }}</small>
                                                     </td>
-                                                    <td>{{ $seminar->pengajuan->judul }}</td>
+                                                    <td>{{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}</td>
                                                     <td>{{ $seminar->tanggal_ujian ? \App\Helpers\AppHelper::parse_date_short($seminar->tanggal_ujian) : '-' }}</td>
                                                     <td>
                                                         @if($is_karyawan)
@@ -111,7 +111,7 @@
                                                         @endif
                                                         <br><small class="text-muted">{{ $seminar->mahasiswa->nim }}</small>
                                                     </td>
-                                                    <td>{{ $seminar->pengajuan->judul }}</td>
+                                                    <td>{{ $seminar->judul_laporan ?: (optional($seminar->pengajuan)->judul ?? '-') }}</td>
                                                     <td>{{ $seminar->tanggal_ujian ? \App\Helpers\AppHelper::parse_date_short($seminar->tanggal_ujian) : '-' }}</td>
                                                     <td><span class="badge bg-success">Selesai</span></td>
                                                     <td>

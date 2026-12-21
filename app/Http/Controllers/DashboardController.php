@@ -275,10 +275,25 @@ class DashboardController extends Controller
     public function dashboardDosen()
     {
         $dosen = Dosen::findOrFail(Auth::guard('dosen')->user()->id);
-        $bimbingans = $dosen->bimbingans;
-        $bimbingans_diterima = $dosen->bimbingans()->where('status', 'diterima')->get();
-        $bimbingans_review = $dosen->bimbingans()->where('status', 'review')->get();
-        $bimbingans_revisi = $dosen->bimbingans()->where('status', 'revisi')->get();
+        $bimbingans_diterima = $dosen->bimbingans()
+            ->where('status', 'diterima')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $bimbingans_review = $dosen->bimbingans()
+            ->where('status', 'review')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $bimbingans_revisi = $dosen->bimbingans()
+            ->where('status', 'revisi')
+            ->whereHas('mahasiswa.pengajuans', function ($query) {
+                $query->where('status', 'diterima');
+            })
+            ->get();
+        $bimbingans = $bimbingans_diterima->concat($bimbingans_review)->concat($bimbingans_revisi);
 
         // Ambil bimbingan KP (dari tabel bimbingan_kps)
         $kp_bimbingans = collect(); // Empty collection jika belum ada data KP
@@ -290,10 +305,10 @@ class DashboardController extends Controller
         if (\Schema::hasTable('bimbingan_kps')) {
             // Ambil bimbingan KP dari relasi (jika model sudah ada)
             try {
-                $kp_bimbingans = $dosen->bimbingansKP ?? collect();
-                $kp_bimbingans_diterima = $dosen->bimbingansKP()->where('status', 'diterima')->get() ?? collect();
-                $kp_bimbingans_review = $dosen->bimbingansKP()->where('status', 'review')->get() ?? collect();
-                $kp_bimbingans_revisi = $dosen->bimbingansKP()->where('status', 'revisi')->get() ?? collect();
+                $kp_bimbingans_diterima = \App\Models\KP\Bimbingan::forDosenByStatus($dosen, \App\Models\KP\Bimbingan::DITERIMA);
+                $kp_bimbingans_review = \App\Models\KP\Bimbingan::forDosenByStatus($dosen, \App\Models\KP\Bimbingan::REVIEW);
+                $kp_bimbingans_revisi = \App\Models\KP\Bimbingan::forDosenByStatus($dosen, \App\Models\KP\Bimbingan::REVISI);
+                $kp_bimbingans = $kp_bimbingans_diterima->concat($kp_bimbingans_review)->concat($kp_bimbingans_revisi);
             } catch (\Exception $e) {
                 // Jika relasi belum ada, gunakan empty collection
                 $kp_bimbingans = collect();

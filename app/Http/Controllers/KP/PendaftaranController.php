@@ -437,7 +437,9 @@ class PendaftaranController extends \App\Http\Controllers\Controller
                 'status' => Pendaftaran::REVIEW,
                 'tanggal_acc' => null,
             ]);
-            $mahasiswa->bimbingans->each->delete();
+            if ($mahasiswa) {
+                $mahasiswa->bimbingansKP->each->delete();
+            }
             return redirect()->route('kp.pendaftaran.review', $pendaftaran->id)->with('success', 'Acc pendaftaran berhasil dibatalkan');
         }
     }
@@ -448,11 +450,8 @@ class PendaftaranController extends \App\Http\Controllers\Controller
         $revisi = new RevisiPendaftaran;
         $revisi->keterangan = $request->catatan;
         $request->validate([
-            'lampiran' => [Rule::requiredIf(function () {
-                if (empty($this->request->lampiran)) {
-                    return false;
-                }
-                return true;
+            'lampiran' => [Rule::requiredIf(function () use ($request) {
+                return !empty($request->lampiran);
             }), 'mimes:pdf,docx', 'max:5000']
         ]);
         if ($request->file('lampiran')) {

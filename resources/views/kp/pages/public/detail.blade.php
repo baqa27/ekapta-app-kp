@@ -128,11 +128,11 @@
                                 <div class="col-md-12 p-3 rounded border mb-2">
                                     @if($dosen_pembimbing)
                                         Pembimbing KP: <b>{{ $dosen_pembimbing->nama . ', ' . $dosen_pembimbing->gelar }}</b><hr>
-                                        @foreach ($mahasiswa->bimbingans as $bimbingan)
+                                        @foreach ($mahasiswa->bimbingansKP as $bimbingan)
                                             <a href="#"
                                                 class="btn {{ $bimbingan->status == 'diterima' ? 'btn-success' : 'btn-secondary' }} mb-3 btn-sm"><i
                                                     class="fas {{ $bimbingan->status == 'diterima' ? 'fa-check-circle' : 'fa-circle' }}"></i>
-                                                {{ $bimbingan->bagian->bagian }}</a>
+                                                {{ optional($bimbingan->bagian)->bagian ?? '-' }}</a>
                                         @endforeach
                                     @else
                                         TIDAK ADA BIMBINGAN

@@ -14,8 +14,10 @@ use App\Helpers\AppHelper;
 use App\Helpers\StorageHelper;
 use App\Models\KP\BimbinganCanceled;
 use App\Models\Dosen;
+use App\Models\KP\Jilid;
 use App\Models\KP\Pendaftaran;
 use App\Models\KP\Pengajuan;
+use App\Models\KP\Seminar;
 use App\Models\KP\SeminarCanceled;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -55,78 +57,11 @@ class BimbinganController extends \App\Http\Controllers\Controller
     public function bimbinganDosen()
     {
         $dosen = Dosen::findOrFail(Auth::guard('dosen')->user()->id);
+        $relations = ['mahasiswa', 'bagian.prodi'];
 
-        // Ambil IDs mahasiswa yang di-plot ke dosen ini (fallback untuk data lama tanpa pivot dosen_bimbingan_kps)
-        $mahasiswaIds = $dosen->mahasiswasKP()
-            ->wherePivot('status', 'pembimbing')
-            ->pluck('mahasiswas.id');
-
-        // Query bimbingan: prioritas via pivot dosen_bimbingan_kps, fallback via mahasiswa
-        $baseQueryReview = $dosen->bimbingansKP()
-            ->where('status', 'review')
-            ->whereNull('tanggal_manual_acc')
-            ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                $query->where('status', 'diterima');
-            });
-        
-        $baseQueryDiterima = $dosen->bimbingansKP()
-            ->where('status', 'diterima')
-            ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                $query->where('status', 'diterima');
-            });
-        
-        $baseQueryRevisi = $dosen->bimbingansKP()
-            ->where('status', 'revisi')
-            ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                $query->where('status', 'diterima');
-            });
-
-        // Fallback: jika pivot kosong, ambil dari mahasiswa yang di-plot
-        if ($mahasiswaIds->isNotEmpty()) {
-            $bimbingans = $baseQueryReview->get();
-            if ($bimbingans->isEmpty()) {
-                $bimbingans = Bimbingan::whereIn('mahasiswa_id', $mahasiswaIds)
-                    ->where('status', 'review')
-                    ->whereNull('tanggal_manual_acc')
-                    ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                        $query->where('status', 'diterima');
-                    })
-                    ->orderBy('tanggal_bimbingan', 'desc')
-                    ->get();
-            } else {
-                $bimbingans = $bimbingans->sortByDesc('tanggal_bimbingan');
-            }
-
-            $bimbingans_diterima = $baseQueryDiterima->get();
-            if ($bimbingans_diterima->isEmpty()) {
-                $bimbingans_diterima = Bimbingan::whereIn('mahasiswa_id', $mahasiswaIds)
-                    ->where('status', 'diterima')
-                    ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                        $query->where('status', 'diterima');
-                    })
-                    ->orderBy('tanggal_bimbingan', 'desc')
-                    ->get();
-            } else {
-                $bimbingans_diterima = $bimbingans_diterima->sortByDesc('tanggal_bimbingan');
-            }
-
-            $bimbingans_revisi = $baseQueryRevisi->get();
-            if ($bimbingans_revisi->isEmpty()) {
-                $bimbingans_revisi = Bimbingan::whereIn('mahasiswa_id', $mahasiswaIds)
-                    ->where('status', 'revisi')
-                    ->whereHas('mahasiswa.pengajuansKP', function($query) {
-                        $query->where('status', 'diterima');
-                    })
-                    ->orderBy('tanggal_bimbingan', 'desc')
-                    ->get();
-            } else {
-                $bimbingans_revisi = $bimbingans_revisi->sortByDesc('tanggal_bimbingan');
-            }
-        } else {
-            $bimbingans = $baseQueryReview->orderBy('tanggal_bimbingan', 'desc')->get();
-            $bimbingans_diterima = $baseQueryDiterima->orderBy('tanggal_bimbingan', 'desc')->get();
-            $bimbingans_revisi = $baseQueryRevisi->orderBy('tanggal_bimbingan', 'desc')->get();
-        }
+        $bimbingans = Bimbingan::forDosenByStatus($dosen, Bimbingan::REVIEW, $relations);
+        $bimbingans_diterima = Bimbingan::forDosenByStatus($dosen, Bimbingan::DITERIMA, $relations);
+        $bimbingans_revisi = Bimbingan::forDosenByStatus($dosen, Bimbingan::REVISI, $relations);
 
         return view('kp.pages.dosen.bimbingan.bimbingan', [
             'title' => 'Bimbingan Kerja Praktek',
@@ -505,7 +440,7 @@ class BimbinganController extends \App\Http\Controllers\Controller
             'title' => 'Form Submit Bimbingan Kerja Praktek',
             'bimbingan' => $bimbingan,
             'active' => 'bimbingan-kp',
-            'bagians' => $prodi->bagians,
+            'bagians' => $prodi ? $prodi->bagiansKP : collect(),
             'dosen' => $bimbingan->dosens()->first(),
         ]);
     }
@@ -599,6 +534,7 @@ class BimbinganController extends \App\Http\Controllers\Controller
         }
         $validatedData['status'] = 'review';
         $validatedData['tanggal_bimbingan'] = Carbon::now();
+        $validatedData['tanggal_manual_acc'] = null;
         $bimbingan->update($validatedData);
         return redirect()->route('kp.bimbingan.mahasiswa')->with('success', 'Bimbingan berhasil diupdate. Silahkan tunggu review dari dosen pembimbing');
     }
@@ -804,7 +740,7 @@ class BimbinganController extends \App\Http\Controllers\Controller
     public function rekapDosen()
     {
         $prodi =  Prodi::with(['dosens'])->findOrFail(Auth::guard('prodi')->user()->id);
-        $dosens = $prodi->dosens()->with(['mahasiswas'])->get();
+        $dosens = $prodi->dosens()->with(['mahasiswasKP'])->get();
 
         return view('kp.pages.prodi.bimbingan.rekap-dosen', [
             'title' => 'Rekap Bimbingan Dosen',
@@ -1014,8 +950,126 @@ class BimbinganController extends \App\Http\Controllers\Controller
         ]);
     }
 
-    public function bimbinganCanceled($id){
-        return back()->with('warning', 'Mohon maaf, saat ini fitur sedang di non-aktifkan');
+    public function bimbinganCanceled($id)
+    {
+        // Comment jika ingin aktifkan pembatalan bimbingan, un-comment jika ingin non-aktifkan pembatalan bimbingan
+        // return back()->with('warning', 'Mohon maaf, saat ini fitur sedang di non-aktifkan');
+
+        $result = DB::transaction(function () use ($id) {
+            $mahasiswa = Mahasiswa::where('id', $id)->lockForUpdate()->firstOrFail();
+
+            $jilids = Jilid::where('mahasiswa_id', $mahasiswa->id)->lockForUpdate()->get();
+            foreach ($jilids as $jilid) {
+                if (!$jilid->isDraft()) {
+                    return ['status' => 'blocked_jilid'];
+                }
+            }
+
+            $pengajuan = $mahasiswa->pengajuansKP()
+                ->where('status', Pengajuan::DITERIMA)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$pengajuan) {
+                return ['status' => 'no_pengajuan'];
+            }
+
+            foreach ($jilids as $jilid) {
+                $jilid->delete();
+            }
+
+            $seminars = Seminar::with(['reviews.revisis', 'revisis'])
+                ->where('mahasiswa_id', $mahasiswa->id)
+                ->where('pengajuan_id', $pengajuan->id)
+                ->lockForUpdate()
+                ->get();
+
+            $seminarIds = $seminars->pluck('id')->all();
+
+            foreach ($seminars as $seminar) {
+                foreach ($seminar->revisis as $revisi) {
+                    $revisi->delete();
+                }
+
+                foreach ($seminar->reviews as $review) {
+                    $review->revisis()->delete();
+                    $review->delete();
+                }
+
+                $seminarCanceled = new SeminarCanceled();
+                $seminarCanceled->pengajuan_id = $pengajuan->id;
+                $seminarCanceled->mahasiswa_id = $mahasiswa->id;
+                $seminarCanceled->alasan = 'Seminar KP dibatalkan bersamaan dengan pembatalan bimbingan oleh admin';
+                $seminarCanceled->save();
+
+                $seminar->delete();
+            }
+
+            $mahasiswa->pengajuansKP()
+                ->where('status', Pengajuan::DITERIMA)
+                ->update(['status' => 'dibatalkan']);
+
+            $mahasiswa->pendaftaransKP()
+                ->whereIn('status', [Pendaftaran::DITERIMA, Pendaftaran::REVIEW, Pendaftaran::REVISI])
+                ->update(['status' => 'dibatalkan']);
+
+            $dosenPembimbing = $mahasiswa->dosens()->wherePivot('status', 'pembimbing')->first();
+            $alasan = 'Bimbingan KP dibatalkan oleh admin';
+            if ($dosenPembimbing) {
+                $namaDosen = trim($dosenPembimbing->nama . ($dosenPembimbing->gelar ? ', ' . $dosenPembimbing->gelar : ''));
+                $alasan .= ' (Pembimbing: ' . $namaDosen . ')';
+            }
+
+            $bimbinganCanceled = new BimbinganCanceled();
+            $bimbinganCanceled->pengajuan_id = $pengajuan->id;
+            $bimbinganCanceled->mahasiswa_id = $mahasiswa->id;
+            $bimbinganCanceled->alasan = $alasan;
+            $bimbinganCanceled->save();
+
+            $bimbinganIds = Bimbingan::where('mahasiswa_id', $mahasiswa->id)
+                ->lockForUpdate()
+                ->pluck('id');
+
+            if ($bimbinganIds->isNotEmpty()) {
+                DB::table('dosen_bimbingan_kps')->whereIn('bimbingan_id', $bimbinganIds)->delete();
+                DB::table('ajuan_bimbingan_manual_kps')->whereIn('bimbingan_id', $bimbinganIds)->delete();
+                DB::table('revisi_bimbingan_kps')->whereIn('bimbingan_id', $bimbinganIds)->delete();
+                Bimbingan::whereIn('id', $bimbinganIds)->delete();
+            }
+
+            // Hanya lepas pembimbing KP (status 'pembimbing'), jangan sentuh pembimbing TA ('utama'/'pendamping')
+            DB::table('dosen_mahasiswas')
+                ->where('mahasiswa_id', $mahasiswa->id)
+                ->where('status', 'pembimbing')
+                ->delete();
+
+            return [
+                'status' => 'ok',
+                'mahasiswa_id' => $mahasiswa->id,
+                'pengajuan_id' => $pengajuan->id,
+                'bimbingan_ids' => $bimbinganIds->all(),
+                'seminar_ids' => $seminarIds,
+            ];
+        });
+
+        if ($result['status'] === 'blocked_jilid') {
+            return back()->with('warning', 'Tidak bisa dibatalkan. Mahasiswa sudah melakukan pengumpulan akhir KP.');
+        }
+
+        if ($result['status'] === 'no_pengajuan') {
+            return back()->with('warning', 'Tidak ada pengajuan KP aktif yang bisa dibatalkan.');
+        }
+
+        Log::info('Bimbingan KP dibatalkan oleh admin', [
+            'admin_id' => Auth::guard('admin')->id(),
+            'ip' => request()->ip(),
+            'mahasiswa_id' => $result['mahasiswa_id'],
+            'pengajuan_id' => $result['pengajuan_id'],
+            'bimbingan_ids' => $result['bimbingan_ids'],
+            'seminar_ids' => $result['seminar_ids'],
+        ]);
+
+        return back()->with('success', 'Bimbingan KP berhasil dibatalkan');
     }
 
     // ==================== BIMBINGAN OFFLINE ====================
