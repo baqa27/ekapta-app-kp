@@ -389,7 +389,7 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
     public function update(Request $request, $id)
     {
         $jilid = Jilid::with(['mahasiswa'])->findOrFail($id);
-        if ($jilid->mahasiswa_id != Auth::guard('mahasiswa')->id()) {
+        if ($jilid->mahasiswa_id != Auth::guard('mahasiswa')->user()->id) {
             abort(403);
         }
         if ($jilid->status != Jilid::JILID_REVISI) {
