@@ -163,7 +163,7 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
                  }), 'mimes:pdf', 'max:10000'],
                  'laporan_word' => [Rule::requiredIf(function() use($request){
                      return !empty($request->laporan_word);
-                 }), 'mimes:docx', 'max:10000'],
+                 }), $this->docxRule(), 'max:10000'],
                  'lembar_pengesahan' => ['required', 'mimes:pdf', 'max:5000'], // 5MB
                   'lembar_bimbingan' => ['required', 'mimes:pdf', 'max:5000'], // 5MB
                   'lembar_revisi' => ['required', 'mimes:pdf', 'max:5000'], // 5MB
@@ -172,7 +172,7 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
                   'berita_acara' => ['nullable', 'mimes:pdf,jpg,jpeg,png', 'max:5000'],
                   'panduan' => [Rule::requiredIf(function() use($request){
                       return !empty($request->panduan);
-                  }), 'mimes:docx', 'max:10000'],
+                  }), $this->docxRule(), 'max:10000'],
                   'bukti_nilai_instansi' => ['nullable', 'mimes:pdf,jpg,jpeg,png', 'max:5000'],
                   'lampiran' => ['nullable', 'mimes:pdf', 'max:5000'],
                   'link_project' => ['nullable', 'url', 'max:2048'],
@@ -386,6 +386,48 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
     }
 
 
+    /**
+     * Validasi file .docx yang tidak bergantung pada finfo MIME hosting
+     * (finfo di shared hosting sering mendeteksi .docx sebagai application/zip).
+     */
+    private function docxRule(): \Closure
+    {
+        return function ($attribute, $value, $fail) {
+            $label = str_replace('_', ' ', $attribute);
+            if (!$value instanceof \Illuminate\Http\UploadedFile || !$value->isValid()) {
+                $fail("The {$label} must be a file of type: docx.");
+                return;
+            }
+            if (strtolower($value->getClientOriginalExtension()) !== 'docx') {
+                $fail("The {$label} must be a file of type: docx.");
+                return;
+            }
+            $mime = $value->getMimeType();
+            $allowedMimes = [
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                'application/zip',
+                'application/x-zip-compressed',
+                'application/octet-stream',
+            ];
+            if (!in_array($mime, $allowedMimes, true)) {
+                $fail("The {$label} must be a file of type: docx.");
+                return;
+            }
+            if (class_exists(\ZipArchive::class)) {
+                $zip = new \ZipArchive();
+                if ($zip->open($value->getRealPath()) === true) {
+                    $isDocx = $zip->locateName('word/document.xml') !== false;
+                    $zip->close();
+                    if (!$isDocx) {
+                        $fail("The {$label} must be a valid docx document.");
+                    }
+                } else {
+                    $fail("The {$label} must be a valid docx document.");
+                }
+            }
+        };
+    }
+
     public function update(Request $request, $id)
     {
         $jilid = Jilid::with(['mahasiswa'])->findOrFail($id);
@@ -400,12 +442,12 @@ class PengumpulanAkhirController extends \App\Http\Controllers\Controller
             // lokasi_kp dan waktu_pelaksanaan_kp tidak disimpan ke database (hanya untuk display)
             // Batas ukuran disamakan dengan store() (create form menjanjikan 5MB PDF, 10MB laporan)
             'laporan_pdf' => [Rule::requiredIf(fn() => !empty($request->laporan_pdf)), 'mimes:pdf', 'max:10000'],
-            'laporan_word' => [Rule::requiredIf(fn() => !empty($request->laporan_word)), 'mimes:docx', 'max:10000'],
+            'laporan_word' => [Rule::requiredIf(fn() => !empty($request->laporan_word)), $this->docxRule(), 'max:10000'],
             'lembar_pengesahan' => [Rule::requiredIf(fn() => !empty($request->lembar_pengesahan)), 'mimes:pdf', 'max:5000'],
             'lembar_bimbingan' => [Rule::requiredIf(fn() => !empty($request->lembar_bimbingan)), 'mimes:pdf', 'max:5000'],
             'lembar_revisi' => [Rule::requiredIf(fn() => !empty($request->lembar_revisi)), 'mimes:pdf', 'max:5000'],
             'berita_acara' => [Rule::requiredIf(fn() => !empty($request->berita_acara)), 'mimes:pdf,jpg,jpeg,png', 'max:5000'],
-            'panduan' => [Rule::requiredIf(fn() => !empty($request->panduan)), 'mimes:docx', 'max:10000'],
+            'panduan' => [Rule::requiredIf(fn() => !empty($request->panduan)), $this->docxRule(), 'max:10000'],
             'bukti_nilai_instansi' => [Rule::requiredIf(fn() => !empty($request->bukti_nilai_instansi)), 'mimes:pdf,jpg,jpeg,png', 'max:5000'],
             'lampiran' => [Rule::requiredIf(fn() => !empty($request->lampiran)), 'mimes:pdf', 'max:5000'],
             'link_project' => ['nullable', 'url', 'max:2048'],
