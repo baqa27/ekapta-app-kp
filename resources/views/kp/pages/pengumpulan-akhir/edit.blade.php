@@ -271,7 +271,7 @@
 
                                 {{-- Simple PDF fields dari config --}}
                                     @foreach(config('kp.dokumen_pengumpulan_akhir') as $document)
-                                        @if(!in_array($document['field'], ['laporan_pdf', 'laporan_word', 'panduan', 'link_project']))
+                                        @if(in_array($document['field'], ['lembar_pengesahan', 'lembar_bimbingan', 'lembar_revisi']))
                                             <div class="form-group">
                                                 <label>{{ $document['label'] }} @if($document['required'] && !$jilid->{$document['field']})<span class="text-danger">*</span>@endif</label>
                                                 <div class="input-group mb-2">
