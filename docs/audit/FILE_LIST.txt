@@ -1,0 +1,112 @@
+DAFTAR FILE UNTUK UPLOAD HOSTING — AUDIT TAHAP 2
+Folder hosting: public_html/ekapta/ekapta-app-new
+Cara: DirectAdmin File Manager. SEBELUM upload: download/backup file lama di hosting.
+
+=== BATCH 1 (12 Nov 2026) ===
+1. routes/web.php
+   - /setup/storage-link dan /setup/check-images diberi ->middleware('isAdmin').
+   Langkah hosting:
+   a. Backup routes/web.php hosting (rename jadi web.php.bak-batch1 atau download).
+   b. PERHATIAN: web.php lokal berisi route PUT kp/pengumpulan-akhir-prodi/acc/{id}
+      yang belum ada di hosting. Kalau tidak mau ikut terbawa, edit manual di
+      hosting saja: tambah ->middleware('isAdmin') setelah '})' penutup
+      kedua route /setup/* (2 tempat).
+   c. Jika ada file bootstrap/cache/routes-v7.php di hosting, hapus (cache route lama).
+   d. Tes: buka /setup/check-images tanpa login -> harus pindah ke /login/admin.
+
+Rollback: kembalikan web.php dari backup.
+
+Batch 1 no.2 (konstanta STATUS_REVISI_DISETUJUI): DITUNDA atas keputusan pemilik.
+
+=== BATCH 2 (12 Nov 2026) — IDOR modul TA, no.4-8 ===
+File (route & middleware TIDAK berubah; hanya tambah cek di controller, +51 baris, 0 dihapus):
+1. app/Http/Controllers/BimbinganController.php
+   - update(): hanya mahasiswa pemilik bimbingan (no.4)
+   - isPembimbing() baru + dipakai di accBimbingan, revisiBimbingan,
+     deleteRevisiBimbingan, cancelAcc (no.5). Alur manual admin/prodi tidak disentuh.
+2. app/Http/Controllers/PendaftaranController.php
+   - disablePendaftaran(): hanya pemilik (no.6)
+3. app/Http/Controllers/CetakController.php
+   - cekAksesCetak() baru + dipakai di cetakSuratTugasBimbingan (no.7),
+     cetakBeritaAcaraUjianProposal & cetakBeritaAcaraUjianPendadaran (no.8).
+     Admin: semua. Prodi: hanya mahasiswa prodinya (mahasiswas.prodi_id).
+     Dosen: pembimbing mahasiswa / penguji. Mahasiswa: hanya miliknya. Lainnya 403.
+Langkah hosting:
+   a. Backup 3 file di atas dari hosting (download atau rename *.bak-batch2).
+   b. PERLU KONFIRMASI: pastikan 3 file hosting sama dengan versi git HEAD lokal
+      (belum ada perubahan lain di hosting). Kalau beda, jangan timpa — kabari dulu.
+   c. Upload 3 file ke app/Http/Controllers/ (timpa).
+   d. Tes: login mahasiswa, buka /cetak/surat-tugas-bimbingan/{id pendaftaran orang lain}
+      -> harus 403. Buka surat tugas sendiri -> PDF tampil.
+      Login dosen pembimbing -> ACC bimbingan tetap bisa.
+      Login prodi -> cetak berita acara mahasiswa prodinya tetap bisa.
+Rollback: kembalikan 3 file dari backup.
+Tidak ada SQL untuk batch ini.
+
+=== BATCH 3 (13 Nov 2026) - no.9 (KP), 10, 13, 14, 15, 18, 19 ===
+Route & middleware TIDAK berubah (route:list 939 baris, selisih 0). Tidak ada SQL.
+Controller:
+1. app/Http/Controllers/JilidController.php - acc(): status hanya 2/3/4 (no.13)
+2. app/Http/Controllers/KP/PengumpulanAkhirController.php - acc(): status hanya 2/3/4 (no.13)
+3. app/Http/Controllers/BimbinganController.php - submitAccManual(): ?-> agar tidak error
+   jika bimbingan tanpa dosen (no.14). File ini SUDAH berubah juga di Batch 2 -> upload sekali saja.
+View TA:
+4. resources/views/pages/fotokopi/detail.blade.php - judul null -> '-' (no.15)
+5. resources/views/pages/jilid/jilid.blade.php - judul null -> '-' (no.15)
+6. resources/views/pages/public/detail.blade.php - NIM disamarkan (201****001) (no.10)
+View KP:
+7. resources/views/kp/pages/public/detail.blade.php - NIM disamarkan (no.10)
+8. resources/views/kp/pages/admin/prodi/detail.blade.php - hapus 8 console.log (no.18)
+9. resources/views/kp/pages/mahasiswa/bimbingan/detail-offline.blade.php - table-responsive (no.19) + escape
+10-23. Escape teks (nl2br -> nl2br(e(...))) (no.9 KP):
+   kp/pages/admin/pendaftaran/review.blade.php  (+ perbaikan: catatan revisi pakai kolom 'keterangan', sebelumnya selalu kosong)
+   kp/pages/admin/pengajuan/review.blade.php
+   kp/pages/admin/seminar/review.blade.php
+   kp/pages/dosen/bimbingan/review.blade.php
+   kp/pages/dosen/seminar/review.blade.php
+   kp/pages/himpunan/seminar/review.blade.php
+   kp/pages/mahasiswa/bimbingan/detail.blade.php
+   kp/pages/mahasiswa/pendaftaran/detail.blade.php
+   kp/pages/mahasiswa/pengajuan/detail.blade.php
+   kp/pages/mahasiswa/seminar/detail.blade.php
+   kp/pages/mahasiswa/seminar/reviews.blade.php
+   kp/pages/prodi/bimbingan/review.blade.php
+   kp/pages/prodi/pengajuan/review.blade.php
+   kp/pages/prodi/seminar/detail.blade.php
+   (semua di bawah resources/views/)
+Langkah hosting:
+   a. Backup semua file di atas dari hosting (download / rename *.bak-batch3).
+   b. PERLU KONFIRMASI: file hosting sama dengan git HEAD lokal. Kalau beda, jangan timpa.
+   c. Upload & timpa.
+   d. Hapus isi storage/framework/views/ di hosting (cache blade lama), KECUALI .gitignore.
+   e. Tes: admin fotokopi -> VALID / TIDAK VALID / SELESAI jilid tetap jalan.
+      Buka QR riwayat bimbingan -> NIM tampil tersamar, nama tetap.
+      Mahasiswa KP buka detail bimbingan -> keterangan tampil, baris baru tetap.
+Rollback: kembalikan file dari backup + hapus storage/framework/views/.
+Keputusan pemilik 13 Nov: no.9 TA dibiarkan, no.11-12 dibiarkan, no.17 dibiarkan, no.2 tidak diubah (route tanpa tombol). Sisa: no.20.
+
+=== BATCH 4 - cek pemilik data KP mahasiswa (IDOR) ===
+Tanpa SQL. Route/middleware/view tidak berubah. Hanya controller.
+1. app/Http/Controllers/KP/MahasiswaController.php     - update (profil)
+2. app/Http/Controllers/KP/PengajuanController.php     - update, delete
+3. app/Http/Controllers/KP/PendaftaranController.php   - update, delete, disablePendaftaran
+4. app/Http/Controllers/KP/SeminarController.php       - delete, seminarReviews, editProposal, updateProposal
+5. app/Http/Controllers/KP/ReviewSeminarController.php - edit, update, submitManual, submitManualStore (+ use Auth)
+Langkah hosting:
+   a. Backup 5 file di atas (rename *.bak-batch4).
+   b. PERLU KONFIRMASI: file hosting sama dengan git HEAD lokal. Kalau beda, jangan timpa.
+   c. Upload & timpa ke app/Http/Controllers/KP/.
+   d. Tes: mahasiswa KP edit profil, edit pengajuan, edit pendaftaran, buka review seminar -> tetap jalan.
+      Ganti ID di URL ke milik orang lain -> muncul "tidak ditemukan".
+Rollback: kembalikan 5 file dari backup.
+Catatan: route kp/seminar/upload-revisi/{id} menunjuk method yang tidak ada (laporan saja, tidak diubah).
+
+=== NO.20 - KERAPIAN KOMENTAR (tanpa ubah perilaku) ===
+Komentar penanda audit diganti kalimat pendek, kode tidak berubah.
+File (upload versi terbaru, sekaligus dengan batch sebelumnya):
+   app/Http/Controllers/BimbinganController.php, CetakController.php, PendaftaranController.php
+   app/Http/Controllers/KP/MahasiswaController.php, PengajuanController.php, PendaftaranController.php,
+   SeminarController.php, ReviewSeminarController.php
+   routes/web.php (2 komentar di route /setup/*)
+Tidak diubah (laporan saja): use tak terpakai di routes/web.php:52 (FakultasController), :69 (Artisan), :90 (LoginSelectorController).
+   Header web.php melarang menghapus use statement; tidak berpengaruh ke sistem.
